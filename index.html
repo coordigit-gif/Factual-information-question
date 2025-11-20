@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>TOEFL Reading Simulator</title>
+    <style>
+        :root {
+            --header-color: #2c3e50;
+            --card-bg: #ecf0f1;
+            --correct: #27ae60;
+            --incorrect: #e74c3c;
+            --warning: #f39c12;
+            --text: #34495e;
+            --light-gray: #f9f9f9;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        header {
+            background-color: var(--header-color);
+            color: white;
+            text-align: center;
+            padding: 20px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+
+        .passage {
+            background: white;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .passage h2 {
+            color: var(--header-color);
+            margin-bottom: 15px;
+        }
+
+        .question-block {
+            background: white;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .question {
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option {
+            padding: 12px 16px;
+            background: var(--light-gray);
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option:hover:not(.locked) {
+            background: #e3f2fd;
+            border-color: #2196f3;
+        }
+
+        .option.correct {
+            background-color: #d4edda;
+            border-color: var(--correct);
+            color: #155724;
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: #f8d7da;
+            border-color: var(--incorrect);
+            color: #721c24;
+            font-weight: bold;
+        }
+
+        .option.locked {
+            pointer-events: none;
+            opacity: 0.9;
+        }
+
+        .feedback {
+            margin-top: 10px;
+            padding: 10px 15px;
+            border-radius: 5px;
+            font-weight: 600;
+        }
+
+        .feedback.correct { background-color: #d4edda; color: #155724; }
+        .feedback.incorrect { background-color: #f8d7da; color: #721c24; }
+        .feedback.try-again { background-color: #fff3cd; color: #856404; }
+
+        .explanation {
+            margin-top: 12px;
+            padding: 14px;
+            background-color: #f1f8ff;
+            border-left: 4px solid #3498db;
+            border-radius: 0 4px 4px 0;
+            font-size: 0.95em;
+            display: none;
+        }
+
+        .btn {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 8px 16px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+
+        .btn:hover { background-color: #2980b9; }
+
+        .progress {
+            text-align: center;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--header-color);
+        }
+
+        .reset-btn {
+            display: block;
+            margin: 30px auto;
+            padding: 12px 24px;
+            background-color: var(--header-color);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .reset-btn:hover { background-color: #1a252f; }
+
+        @media (max-width: 768px) {
+            .passage, .question-block { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>TOEFL Reading Simulator</h1>
+        <p>Two attempts per question. Try again if wrong — explanation appears after 2 tries.</p>
+    </header>
+
+    <div class="progress" id="progress">Question 1 of 12</div>
+    <div id="content"></div>
+
+    <button class="reset-btn" onclick="resetQuiz()">↻ Reset Quiz</button>
+
+    <script>
+        const passages = [
+            {
+                title: "Modern Cosmology and Universal Expansion",
+                text: `The contemporary concept of the universe's formation is intrinsically linked to the Big Bang Theory, a cosmological proposition that postulates the universe originated from a state of extremely high density and temperature approximately 13.8 billion years ago. Contrary to popular intuition, the Big Bang was not an explosion in pre-existing space, but rather a simultaneous expansion of space itself. In its initial moments, the universe was an incredibly hot soup of subatomic particles and opaque to light.
+One of the empirical pillars supporting this theory is the Cosmic Microwave Background (CMB) Radiation. Accidentally discovered in 1964, the CMB is considered the remnant "echo" of that primitive era, representing the radiation released when the universe cooled sufficiently—around 380,000 years after the Big Bang—for electrons to combine with nuclei and form the first neutral atoms. This process, known as recombination, caused the universe to become transparent, allowing light to travel freely for the first time.
+Another crucial piece of data is Hubble's Law, which demonstrated that galaxies are moving away from each other at speeds proportional to their distance. This phenomenon, called universal expansion, implies that the cosmos is not static, but rather evolves dynamically. Extrapolating this movement backward in time inevitably leads to a single point of origin. However, recent models introduce the existence of dark energy, a mysterious force that appears to be accelerating this expansion, raising new questions about the ultimate fate of the cosmic structure. The nature and composition of dark energy and dark matter remain the most pressing enigmas in current cosmology, challenging our understanding of the fundamental composition of the universe.`,
+                questions: [
+                    {
+                        q: "According to the text, approximately how long ago did the universe originate according to the Big Bang Theory?",
+                        options: [
+                            "380,000 years ago.",
+                            "19.8 billion years ago.",
+                            "13.8 billion years ago.",
+                            "1964."
+                        ],
+                        answer: 2,
+                        explanation: "The first sentence states: '...the universe originated [...] approximately 13.8 billion years ago.'"
+                    },
+                    {
+                        q: "What specific event, known as recombination, made the universe transparent?",
+                        options: [
+                            "The discovery of the Cosmic Microwave Background (CMB).",
+                            "The moment subatomic particles became opaque to light.",
+                            "The combination of electrons with nuclei to form the first neutral atoms.",
+                            "The acceleration of the universal expansion by dark energy."
+                        ],
+                        answer: 2,
+                        explanation: "Paragraph 2 says recombination was 'the radiation released when [...] electrons [combined] with nuclei and form[ed] the first neutral atoms. This process [...] caused the universe to become transparent.'"
+                    },
+                    {
+                        q: "What is the phenomenon demonstrated by Hubble's Law?",
+                        options: [
+                            "The universe is static and unchanging.",
+                            "Galaxies are moving away from each other at speeds proportional to their distance.",
+                            "All galaxies are moving toward a single point of convergence.",
+                            "The rate of expansion was much slower in the early moments of the Big Bang."
+                        ],
+                        answer: 1,
+                        explanation: "Paragraph 3 states: 'Hubble's Law [...] demonstrated that galaxies are moving away from each other at speeds proportional to their distance.'"
+                    },
+                    {
+                        q: "What is considered the \"echo\" remanent of the primitive era of the universe, according to the second paragraph?",
+                        options: [
+                            "The neutral atoms formed during recombination.",
+                            "The dark energy that accelerates the expansion.",
+                            "The high density and temperature state.",
+                            "The Cosmic Microwave Background (CMB) Radiation."
+                        ],
+                        answer: 3,
+                        explanation: "Paragraph 2: 'The CMB is considered the remnant \"echo\" of that primitive era.'"
+                    }
+                ]
+            },
+            {
+                title: "Ecological Resilience",
+                text: `Ecological resilience is defined as the capacity of an ecosystem to absorb disturbance, adapt to change, and essentially persist in the same functional state. This concept is fundamental in ecology, as the Earth faces an increasing frequency and intensity of disruptive events, such as extreme wildfires, floods, and prolonged droughts. A highly resilient ecosystem can maintain its essential functions, such as nutrient cycling and primary production, even after a significant environmental shock.
+The key to high resilience lies in functional biodiversity. An ecosystem with a wide variety of species that perform similar functions (known as functional redundancy) is better equipped to withstand disturbances. If a crucial species is eliminated by an extreme event, another species with similar functions can occupy its ecological niche and prevent the system from collapsing. Conversely, monocultures or ecosystems with low functional diversity are inherently more vulnerable.
+The persistence of resilience is not passive; it involves mechanisms of self-regulation and transformative capacity. Self-regulation allows the ecosystem to return to its original state after a mild disturbance. However, if the impact exceeds a tipping point or critical threshold, the ecosystem can cross over to an alternative and often undesirable state. For example, a resilient coral reef might resist bleaching, but if the thermal stress is too prolonged, it may permanently transform into an algal bed. Understanding these thresholds is vital for conservation strategies that seek to preserve the functionality of ecosystems in the face of global change.`,
+                questions: [
+                    {
+                        q: "According to the first paragraph, what specific disruptive events are mentioned as examples of increasing frequency and intensity?",
+                        options: [
+                            "Glacier retreat and ocean acidification.",
+                            "Illegal deforestation and industrial pollution.",
+                            "Extreme wildfires, floods, and prolonged droughts.",
+                            "Mass species migration and ozone layer depletion."
+                        ],
+                        answer: 2,
+                        explanation: "The first paragraph explicitly lists: 'extreme wildfires, floods, and prolonged droughts.'"
+                    },
+                    {
+                        q: "According to the second paragraph, what term is used to describe the existence of multiple species that fulfill similar ecological roles in an ecosystem?",
+                        options: [
+                            "Functional maintenance.",
+                            "Critical threshold.",
+                            "Passive resilience.",
+                            "Functional redundancy."
+                        ],
+                        answer: 3,
+                        explanation: "Paragraph 2: 'An ecosystem with a wide variety of species that perform similar functions (known as functional redundancy)...'"
+                    },
+                    {
+                        q: "What happens to an ecosystem if the impact of a disturbance exceeds a \"tipping point\" or \"critical threshold\"?",
+                        options: [
+                            "Its self-regulation mechanism is activated.",
+                            "The ecosystem returns to its original state after an adjustment.",
+                            "It may permanently transform into an alternative and often undesirable state.",
+                            "Functional biodiversity automatically doubles to compensate for the loss."
+                        ],
+                        answer: 2,
+                        explanation: "Paragraph 3: 'if the impact exceeds a tipping point [...] the ecosystem can cross over to an alternative and often undesirable state.'"
+                    },
+                    {
+                        q: "According to the first paragraph, what is one of the essential functions that a resilient ecosystem must maintain even after an environmental shock?",
+                        options: [
+                            "The expansion of invasive species.",
+                            "Nutrient cycling and primary production.",
+                            "The decrease in functional biodiversity.",
+                            "Transformation into an alternative state."
+                        ],
+                        answer: 1,
+                        explanation: "First paragraph: 'A highly resilient ecosystem can maintain its essential functions, such as nutrient cycling and primary production...'"
+                    }
+                ]
+            },
+            {
+                title: "The Remarkable Regenerative Abilities of Chameleons",
+                text: `While chameleons are renowned for their incredible color-changing capabilities, many species also possess remarkable, though often overlooked, powers of regeneration. Unlike mammals, which typically heal wounds through scarring, several reptile lineages, including some chameleons, can regenerate complex tissues. This ability is generally more pronounced in juveniles, but it persists to some degree into adulthood. The capacity for regeneration in these reptiles is typically limited to appendages such as tail tips and small sections of limbs, and importantly, not complex organs or major parts of the torso.
+The regenerative process is initiated after an injury. First, the wound is sealed by a clot, and the existing cells at the site of the injury begin to reorganize. Crucially, the process involves the formation of a blastema, which is a mass of undifferentiated cells. This specialized structure forms at the amputation site and serves as a kind of biological blueprint. The blastema then rapidly divides and differentiates into the specific tissues needed, including cartilage, muscle, and skin, to precisely rebuild the missing section of the appendage.
+The key difference between scarring and regeneration lies in the organization of the rebuilt tissue. Scarring results in disorganized fibrous tissue, leading to a permanent loss of function or form. In contrast, successful regeneration allows the chameleon to fully restore the missing part's original structure and functionality. However, it is important to note that the regenerative capacity varies significantly across different species of chameleons; for instance, species that rely heavily on speed and agility tend to exhibit faster and more complete regenerative responses than slower, less mobile species.`,
+                questions: [
+                    {
+                        q: "According to the first paragraph, what type of body parts can chameleons typically regenerate?",
+                        options: [
+                            "Complex internal organs and major parts of the torso.",
+                            "Tail tips and small sections of limbs.",
+                            "The entire head and sections of the spine.",
+                            "Any tissue, regardless of the species' age."
+                        ],
+                        answer: 1,
+                        explanation: "Paragraph 1: 'The capacity for regeneration [...] is typically limited to appendages such as tail tips and small sections of limbs.'"
+                    },
+                    {
+                        q: "What specific structure forms at the site of amputation and serves as a mass of undifferentiated cells during the regenerative process?",
+                        options: [
+                            "A collagen sheath.",
+                            "A blastema.",
+                            "A fibrous tissue scar.",
+                            "An electron clot."
+                        ],
+                        answer: 1,
+                        explanation: "Paragraph 2: 'Crucially, the process involves the formation of a blastema, which is a mass of undifferentiated cells.'"
+                    },
+                    {
+                        q: "What is the main difference mentioned between scarring and successful regeneration?",
+                        options: [
+                            "Scarring occurs only in adults, while regeneration occurs only in juveniles.",
+                            "Regeneration is a passive process, while scarring requires active cell division.",
+                            "Scarring results in disorganized fibrous tissue, whereas regeneration restores the original structure and functionality.",
+                            "Scarring is limited to the tail, and regeneration is limited to the limbs."
+                        ],
+                        answer: 2,
+                        explanation: "Paragraph 3: 'Scarring results in disorganized fibrous tissue [...] In contrast, successful regeneration allows [...] full restoration of [...] original structure and functionality.'"
+                    },
+                    {
+                        q: "What factor is mentioned in the text as significantly affecting the speed and completeness of the regenerative response across different chameleon species?",
+                        options: [
+                            "The color-changing ability of the species.",
+                            "The type of diet the species consumes.",
+                            "The degree to which the species relies on speed and agility.",
+                            "The average lifespan of the species."
+                        ],
+                        answer: 2,
+                        explanation: "Final sentence: 'species that rely heavily on speed and agility tend to exhibit faster and more complete regenerative responses.'"
+                    }
+                ]
+            }
+        ];
+
+        // attempts[qIndex] = [attemptCount (0/1/2), firstChoice, secondChoice?]
+        let attempts = Array(passages.reduce((sum, p) => sum + p.questions.length, 0)).fill(null).map(() => [0, null]);
+        let totalQuestions = attempts.length;
+
+        function renderContent() {
+            let html = '';
+            let qGlobal = 0;
+
+            passages.forEach((passage, pIdx) => {
+                html += `<div class="passage"><h2>${passage.title}</h2><p>${passage.text.replace(/\n/g, '<br>')}</p></div>`;
+
+                passage.questions.forEach((q, qIdx) => {
+                    const [attemptCount, userChoice] = attempts[qGlobal];
+                    const isCorrect = userChoice === q.answer;
+
+                    html += `
+                        <div class="question-block" id="q${qGlobal}">
+                            <div class="question">${qGlobal + 1}. ${q.q}</div>
+                            <div class="options">`;
+
+                    q.options.forEach((opt, idx) => {
+                        let cls = '';
+                        let locked = '';
+
+                        // After 2 attempts, lock all
+                        if (attemptCount >= 2) {
+                            locked = 'locked';
+                            // Highlight correct & user's answer
+                            if (idx === userChoice) {
+                                cls = isCorrect ? 'correct' : 'incorrect';
+                            } else if (idx === q.answer) {
+                                cls = 'correct';
+                            }
+                        } else {
+                            // On first attempt or retry (attemptCount = 1), allow selection
+                            if (attemptCount === 1 && userChoice === idx) {
+                                cls = 'incorrect'; // only wrong first choice is highlighted
+                            }
+                        }
+
+                        html += `<div class="option ${cls} ${locked}" 
+                                   onclick="selectAnswer(${qGlobal}, ${idx})">
+                                    ${String.fromCharCode(65 + idx)}. ${opt}
+                                 </div>`;
+                    });
+
+                    // Feedback logic
+                    if (attemptCount === 1 && !isCorrect) {
+                        html += `<div class="feedback try-again">❌ Incorrect. Try again — you have one more attempt.</div>`;
+                    } else if (attemptCount >= 1) {
+                        const feedbackText = isCorrect 
+                            ? "✅ Correct!" 
+                            : `❌ Incorrect. Correct answer: ${String.fromCharCode(65 + q.answer)}. ${q.options[q.answer]}`;
+                        html += `<div class="feedback ${isCorrect ? 'correct' : 'incorrect'}">${feedbackText}</div>`;
+                        
+                        // Show explanation button only after final attempt
+                        if (attemptCount === 2 || isCorrect) {
+                            html += `<button class="btn" onclick="toggleExplanation(${qGlobal})">📘 Explain Answer</button>
+                                     <div class="explanation" id="exp-${qGlobal}">${q.explanation}</div>`;
+                        }
+                    }
+
+                    html += `</div></div>`;
+                    qGlobal++;
+                });
+            });
+
+            document.getElementById('content').innerHTML = html;
+            updateProgress();
+        }
+
+        function selectAnswer(qIndex, choice) {
+            const [attemptCount, prevChoice] = attempts[qIndex];
+            if (attemptCount >= 2) return; // already used 2 attempts
+
+            const newCount = attemptCount + 1;
+            attempts[qIndex] = [newCount, choice];
+            renderContent();
+        }
+
+        function toggleExplanation(qIndex) {
+            const exp = document.getElementById(`exp-${qIndex}`);
+            exp.style.display = exp.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function updateProgress() {
+            const started = attempts.filter(([c]) => c > 0).length;
+            const completed = attempts.filter(([c]) => c === 2).length;
+            document.getElementById('progress').textContent = 
+                `✅ ${completed}/${totalQuestions} completed • 📝 ${started - completed} with 1 try • ▶️ ${totalQuestions - started} not started`;
+        }
+
+        function resetQuiz() {
+            attempts = attempts.map(() => [0, null]);
+            renderContent();
+        }
+
+        renderContent();
+    </script>
+</body>
+</html>
